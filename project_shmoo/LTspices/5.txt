@@ -1,0 +1,34 @@
+* [Project] Final Comparison: W=50u vs 100u (All-in-One Text Mode)
+* -----------------------------------------------------------
+* 1. 모델 설정 (Level 49 Full Model)
+.model NMOS_DUT NMOS
++Level = 49
++Lint = 4.e-08 Tox = 4.e-09
++Vth0 = 0.3999 Rdsw = 250
++lmin=1.8e-7 lmax=1.8e-7 wmin=1.8e-7 wmax=1.0e-4 Tref=27.0 version =3.1
++Xj= 6.0000000E-08 Nch= 5.9500000E+17
++K1= 0.5613000 K2= 1.0000000E-02
++Dvt0= 8.0000000 Dvt1= 0.7500000
++Vsat= 1.3800000E+05 U0= 3.5000000E-02
++Voff= -0.12350000 NFactor= 0.9000000
++Cj= 0.00365 Cjsw= 7.9E-10
+
+* 2. 파라미터 설정
+.param RD_VAL=1k
+.param L_VAL=0.18u
+* (W_VAL은 아래 .step 명령어에서 자동으로 바뀝니다)
+
+* 3. 회로 구성 (텍스트로 직접 정의)
+Vdd vdd 0 2.5
+Vgs gate 0 0
+Rd vdd out {RD_VAL}
+M1 out gate 0 0 NMOS_DUT W={W_VAL} L={L_VAL}
+
+* 4. 시뮬레이션 명령어
+* Vgs를 0.4V ~ 0.8V까지 정밀하게 스윕
+.dc Vgs 0.4 0.8 0.001
+* W 값을 50u와 100u 두 가지로 비교
+.step param W_VAL list 50u 100u
+
+.save all
+.end

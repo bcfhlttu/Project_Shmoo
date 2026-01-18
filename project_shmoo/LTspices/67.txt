@@ -1,0 +1,18 @@
+* [Project] Find Vgs for L=0.5u (Target: 1mA)
+* -----------------------------------------------------------
+.model NMOS_DUT NMOS Level=49 Lint=4e-8 Tox=4e-9 Vth0=0.3999 Vsat=1.38e5
+.param RD_VAL=1k
+.param W_VAL=100u
+
+* 회로 구성
+Vdd vdd 0 2.5
+Vgs gate 0 0
+Rd vdd out {RD_VAL}
+
+* ★ 핵심 변경: L=0.5u 로 설정!
+M1 out gate 0 0 NMOS_DUT W={W_VAL} L=0.5u
+
+* 0.45V ~ 0.65V 구간을 정밀 스캔합니다.
+.dc Vgs 0.45 0.65 0.0001
+.save all
+.end

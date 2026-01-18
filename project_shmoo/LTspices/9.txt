@@ -1,0 +1,55 @@
+* =========================================================
+* Project: Skullking Scorekeeper AFE - Stage 2 (SF)
+* Analysis: Source Follower L-Sweep (0.18u vs 0.50u)
+* Model   : Custom BSIM3v3 Model (User Provided)
+* =========================================================
+
+* 1. User Defined Model
+.model NMOS_DUT NMOS
++Level = 49
++Lint = 4.e-08 Tox = 4.e-09
++Vth0 = 0.3999 Rdsw = 250
++lmin=1.8e-7 lmax=2.0e-6 wmin=1.8e-7 wmax=1.0e-4 Tref=27.0 version =3.1
++Xj= 6.0000000E-08 Nch= 5.9500000E+17
++K1= 0.5613000 K2= 1.0000000E-02
++Dvt0= 8.0000000 Dvt1= 0.7500000
++Vsat= 1.3800000E+05 U0= 3.5000000E-02
++Voff= -0.12350000 NFactor= 0.9000000
++Cj= 0.00365 Cjsw= 7.9E-10
+
+* 2. Parameters
+.param VDD_VAL = 2.5
+.param RS_VAL  = 2k     ; Load Resistor (Controls Current Budget)
+.param W_VAL   = 10u    ; Unit Width
+
+* 3. Circuit: Common Drain (Source Follower)
+* Node Map: VDD(Drain), Vin(Gate), Vout(Source)
+V1  vdd_node  0  DC {VDD_VAL}
+V2  vin_node  0  DC 1.2      ; Initial DC (overridden by sweep)
+
+* Device Under Test (M2) using 'NMOS_DUT'
+* Drain=VDD, Gate=Vin, Source=Vout, Bulk=0
+M2  vdd_node  vin_node  vout_node  0  NMOS_DUT  W={W_VAL}  L={L_VAL}
+
+* Source Resistor (Load)
+R_S vout_node 0  {RS_VAL}
+
+* 4. Simulation: DC Sweep & Parametric Step
+* Input Voltage Sweep: 0V to 2.5V (Check Transfer Curve)
+.dc V2 0 2.5 0.01
+
+* Compare Short Channel(0.18u) vs Long Channel(0.50u)
+.step param L_VAL list 0.18u 0.50u
+
+* =========================================================
+* [Plotting Directives for Slide]
+* 1. gm (Driving Force) :  d(Id(M2))
+* -> Expectation: Short Channel (Blue) >> Long Channel (Red)
+*
+* 2. Z_out (Impedance)  :  1/d(Id(M2))
+* -> Expectation: Short Channel (Blue) has LOWER impedance
+*
+* 3. Linearity (VTC)    :  V(vout_node) vs V(vin_node)
+* -> Expectation: Both follow y=x linear line closely
+* =========================================================
+.end

@@ -1,0 +1,58 @@
+* =========================================================
+* Project: Skullking Scorekeeper AFE - Stage 1 (CS Amplifier)
+* Component: M1 (Long Channel) Verification
+* Spec: W=100u, L=0.5u, Target Gain >= 4
+* =========================================================
+
+* 1. Model Definition (Custom BSIM3v3)
+.model NMOS_DUT NMOS
++Level = 49
++Lint = 4.e-08 Tox = 4.e-09
++Vth0 = 0.3999 Rdsw = 250
++lmin=1.8e-7 lmax=2.0e-6 wmin=1.8e-7 wmax=1.0e-4 Tref=27.0 version =3.1
++Xj= 6.0000000E-08 Nch= 5.9500000E+17
++K1= 0.5613000 K2= 1.0000000E-02
++Dvt0= 8.0000000 Dvt1= 0.7500000
++Vsat= 1.3800000E+05 U0= 3.5000000E-02
++Voff= -0.12350000 NFactor= 0.9000000
++Cj= 0.00365 Cjsw= 7.9E-10
+
+* 2. Design Parameters
+.param VDD_VAL = 2.5
+.param RD_VAL  = 2.5k    ; Drain Resistor (Gain & Vout DC 결정)
+.param W_VAL   = 100u    ; FIXED (As requested)
+.param L_VAL   = 0.5u    ; FIXED (Long Channel Strategy)
+
+* 3. Bias Condition (중요!)
+* Vout이 1.5V 근처가 되도록 입력 DC를 잡아야 함 (현재 약 0.7V~0.75V 추정)
+* 1. 이 코드를 복사해서 기존 .param VIN_DC 자리에 덮어쓰세요
+.param VIN_DC = 0.6  ; (이 값은 무시됨)
+
+* 2. 0.55V부터 0.65V까지 0.001V 단위로 훑어서 정답을 찾습니다
+.step param VIN_DC 0.55 0.65 0.001   
+
+* 4. Circuit Connection
+V1  vdd_node  0  DC {VDD_VAL}
+* Input: DC Bias + Small AC Sine wave (10mV amplitude, 1kHz)
+V2  vin_node  0  DC {VIN_DC} AC 1 SIN({VIN_DC} 10m 1k)
+
+* M1 Transistor (Common Source)
+M1  vout_node vin_node 0 0 NMOS_DUT W={W_VAL} L={L_VAL}
+
+* Load Resistor
+R_D vdd_node vout_node {RD_VAL}
+
+* 5. Simulation Commands
+.op               ; Check DC Operating Point
+.tran 5m          ; Transient Analysis (See Waveforms)
+
+* 6. Measurements (Ctrl+L to view Log)
+* Gain Calculation (Peak-to-Peak Output / Peak-to-Peak Input)
+.meas TRAN Input_P2P  PP V(vin_node)
+.meas TRAN Output_P2P PP V(vout_node)
+.meas TRAN Voltage_Gain PARAM Output_P2P/Input_P2P
+
+* Check DC Output Level (Is it 1.5V?)
+.meas TRAN Vout_DC AVG V(vout_node)
+
+.end

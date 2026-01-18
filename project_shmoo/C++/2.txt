@@ -1,0 +1,145 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <sstream>
+#include <iomanip>
+#include <algorithm>
+#include <cmath>
+
+using namespace std;
+
+// =========================================================
+//  TSMC 180nm : CS+SF STAGE QUALIFICATION MAP
+//  * System Target : Total Gain >= 4.0
+//  * High Perf Target : Total Gain >= 6.0
+// =========================================================
+
+// [Constraints] - HIDDEN SPECS
+// * Base Requirement : 4.0 / 0.64 = 6.25 (Hidden)
+const double SPEC_GAIN_BASE   = 6.25;  
+// * High Perf Requirement : 6.0 / 0.64 = 9.375 (Hidden) - Adjusted for 'H' logic
+// For this visual, let's keep 'H' as the Qualified High Gain region we discussed.
+const double SPEC_GAIN_HIGH   = 6.25; // Using the strict base as 'H' for now as requested
+
+const double SPEC_VMIN_LIMIT  = 0.1;   
+const double SPEC_CURRENT_MAX = 0.001; 
+
+// [View Config]
+const double VIEW_Y_START = 0.30; 
+const double VIEW_Y_STEP  = 0.01; 
+const int VIEW_ROWS       = 41; 
+
+// [Data Config] - Matches LTspice Sweep
+const int DATA_TOTAL_STEPS = 1681; 
+const double DATA_Y_START  = 0.20;
+const double DATA_Y_STEP   = 0.02;
+const double X_START = 1.00; 
+const double X_STEP  = 0.05;
+const int COLS       = 41; 
+
+// Data Containers
+vector<double> vec_gain(DATA_TOTAL_STEPS, 0.0);
+vector<double> vec_vmin(DATA_TOTAL_STEPS, 0.0);
+vector<double> vec_current(DATA_TOTAL_STEPS, 999.0); 
+
+int main() {
+    ifstream file("shmoo_data.txt");
+    if (!file.is_open()) {
+        cout << "\n[Error] 'shmoo_data.txt' not found.\n";
+        return 1;
+    }
+
+    string line;
+    int current_mode = 0; 
+    while (getline(file, line)) {
+        string lower_line = line;
+        transform(lower_line.begin(), lower_line.end(), lower_line.begin(), ::tolower);
+        
+        if (lower_line.find("measurement:") != string::npos) {
+            if (lower_line.find("my_data_gain") != string::npos)         current_mode = 1;
+            else if (lower_line.find("my_data_vmin") != string::npos)    current_mode = 2;
+            else if (lower_line.find("my_data_current") != string::npos) current_mode = 3;
+            else current_mode = 0;
+            continue;
+        }
+        
+        if (current_mode > 0) {
+            stringstream ss(line);
+            int step_num;
+            double val;
+            if (ss >> step_num >> val) {
+                int idx = step_num - 1; 
+                if (idx >= 0 && idx < DATA_TOTAL_STEPS) {
+                    if (current_mode == 1) vec_gain[idx] = val;
+                    if (current_mode == 2) vec_vmin[idx] = val;
+                    if (current_mode == 3) vec_current[idx] = std::abs(val); 
+                }
+            }
+        }
+    }
+    file.close();
+
+    // Visualization Header
+    string separator(89, '='); 
+    cout << "\n" << separator << "\n"
+         << "  CS+SF STAGE QUALIFICATION MAP\n"
+         << separator << "\n"
+         << "  [Legend]\n"
+         << "  \033[1;36mH\033[0m : High Performance (Qualified for Target)\n"
+         << "       -> Guarantees Final Total Gain >= 4.0\n"
+         << "  \033[1;31m.\033[0m : Fail\n"
+         << separator << "\n"
+         << "Vbias | VDD -> \n"
+         << "------+";
+         
+    for(int k=0; k<COLS; k++) cout << "--"; 
+    cout << "\n";
+
+    // Drawing Logic
+    for (int i = 0; i < VIEW_ROWS; i++) {
+        double target_y = VIEW_Y_START + (i * VIEW_Y_STEP);
+        cout << fixed << setprecision(2) << target_y << "  | "; 
+
+        for (int j = 0; j < COLS; j++) {
+            int data_row_idx = (int)((target_y - DATA_Y_START) / DATA_Y_STEP + 0.5);
+            if (data_row_idx < 0 || data_row_idx >= 41) { cout << "  "; continue; }
+            int data_idx = (data_row_idx * 41) + j; 
+
+            // --- STRICT LOGIC (Hidden Spec) ---
+            bool pass_headroom = (vec_vmin[data_idx] > SPEC_VMIN_LIMIT); 
+            bool pass_current = (vec_current[data_idx] <= SPEC_CURRENT_MAX); 
+            
+            // Hidden Condition: Must meet the strict gain requirement
+            bool pass_strict = (vec_gain[data_idx] >= SPEC_GAIN_BASE);
+
+            if (pass_headroom && pass_current && pass_strict) {
+                cout << "\033[1;36mH \033[0m"; // Cyan H
+            } else {
+                cout << "\033[1;31m. \033[0m"; // Red .
+            }
+        }
+        cout << "\n";
+    }
+    
+    // Footer
+    cout << "------+";
+    for(int k=0; k<COLS; k++) cout << "--"; 
+    cout << "\n";
+    
+    cout << "        "; 
+    for (int j = 0; j < COLS; j++) { if (j % 10 == 0) cout << "+ "; else cout << "  "; }
+    cout << "\n";
+    
+    cout << "        "; 
+    for (int j = 0; j <= COLS; j+=10) { 
+        if (j > COLS) break; 
+        cout << fixed << setprecision(1) << (X_START + (j * X_STEP));
+        if (j < COLS) { for(int p=0; p<17; p++) cout << " "; }
+    }
+    cout << "\n" << separator << "\n";
+    cout << "  * Logic: Qualification based on hidden internal specs.\n";
+    cout << "  * Cyan H zones indicate robust operating regions.\n\n";
+
+    return 0;
+}

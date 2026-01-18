@@ -1,0 +1,51 @@
+* =============================================================
+* Project: Case A (L=0.18u) - FINAL MATCHING VER
+* Output: my_data_gain, my_data_vmin, my_data_current
+* Note  : Current is measured in RMS (Always Positive)
+* =============================================================
+
+.model NMOS_DUT NMOS
++Level = 49
++Lint = 4.e-08 Tox = 4.e-09
++Vth0 = 0.3999 Rdsw = 250
++lmin=1.8e-7 lmax=2.0e-6 wmin=1.8e-7 wmax=1.0e-4 Tref=27.0 version =3.1
++Xj= 6.0000000E-08 Nch= 5.9500000E+17
++K1= 0.5613000 K2= 1.0000000E-02
++Dvt0= 8.0000000 Dvt1= 0.7500000
++Vsat= 1.3800000E+05 U0= 3.5000000E-02
++Voff= -0.12350000 NFactor= 0.9000000
++Cj= 0.00365 Cjsw= 7.9E-10
+
+.param VDD_VAL=2.5
+.param VIN_AMP=0.1
+.param V_BIAS=0.6
+
+* [Source Definition]
+* Name: Vdd_node (Used for Current Measurement)
+Vdd_node vdd 0 {VDD_VAL}
+Vin_node vin_ac 0 SINE(0 {VIN_AMP} 1k)
+Vbias_dc bias_dc 0 {V_BIAS}
+B_gate gate_node 0 V=V(bias_dc) + V(vin_ac)
+
+Rd vdd vout 1.25k
+* [Spec: L=0.18u]
+M1 vout gate_node 0 0 NMOS_DUT W=100u L=0.18u
+
+.tran 2m
+.step param VDD_VAL 1.0 3.0 0.05 param V_BIAS 0.20 1.00 0.02
+
+* =============================================================
+* MEASUREMENTS (Must match C++ variable names exactly)
+* =============================================================
+
+* 1. Gain Measurement (Variable: my_data_gain)
+.meas TRAN Vout_PP PP V(vout)
+.meas TRAN Vin_PP PP V(vin_ac)
+.meas TRAN my_data_gain param Vout_PP/Vin_PP
+
+* 2. Headroom Check (Variable: my_data_vmin)
+.meas TRAN my_data_vmin MIN V(vout)
+
+* 3. Current Check (Variable: my_data_current)
+* Using RMS to ensure positive magnitude for power consumption check
+.meas TRAN my_data_current RMS I(Vdd_node)

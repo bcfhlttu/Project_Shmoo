@@ -1,0 +1,41 @@
+* ==========================================
+* Project: Intrinsic Transconductance (gm) Comparison
+* Purpose: Prove L=0.18u has superior gm despite low ro
+* ==========================================
+
+* [1] TSMC 180nm NMOS Model
+.model NMOS_DUT NMOS
++Level = 49
++Lint = 4.e-08 Tox = 4.e-09
++Vth0 = 0.3999 Rdsw = 250
++lmin=1.8e-7 lmax=1.8e-7 wmin=1.8e-7 wmax=1.0e-4 Tref=27.0 version =3.1
++Xj= 6.0000000E-08 Nch= 5.9500000E+17
++K1= 0.5613000 K2= 1.0000000E-02
++Dvt0= 8.0000000 Dvt1= 0.7500000
++Vsat= 1.3800000E+05 U0= 3.5000000E-02
++Voff= -0.12350000 NFactor= 0.9000000
++Cj= 0.00365 Cjsw= 7.9E-10
+
+* [2] Simulation Settings
+.param W_UNIT=10u
+* L_VAL will be stepped
+
+* [3] Circuit Topology
+* Drain is connected directly to VDD (Ideal Source) to check intrinsic gm
+Vdd_node vdd 0 2.5
+Vgs_node gate 0 0
+
+* M1 Device
+M1 vdd gate 0 0 NMOS_DUT W={W_UNIT} L={L_VAL}
+
+* [4] Execution (Vgs Sweep)
+* Sweep Vgs from 0 to 1.8V to see how Id changes
+.dc Vgs_node 0 1.8 0.001
+
+* Compare L = 0.18u vs 0.5u
+.step param L_VAL list 0.18u 0.5u
+
+* [5] Save Data
+.save all
+
+.end

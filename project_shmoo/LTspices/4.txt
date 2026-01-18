@@ -1,0 +1,38 @@
+* [Project] Original Model VTC Check: L=0.18u Fixed, W Step
+* -----------------------------------------------------------
+* 사용자님이 제공한 Full Level 49 Model (가감 없음)
+.model NMOS_DUT NMOS
++Level = 49
++Lint = 4.e-08 Tox = 4.e-09
++Vth0 = 0.3999 Rdsw = 250
++lmin=1.8e-7 lmax=1.8e-7 wmin=1.8e-7 wmax=1.0e-4 Tref=27.0 version =3.1
++Xj= 6.0000000E-08 Nch= 5.9500000E+17
++K1= 0.5613000 K2= 1.0000000E-02
++Dvt0= 8.0000000 Dvt1= 0.7500000
++Vsat= 1.3800000E+05 U0= 3.5000000E-02
++Voff= -0.12350000 NFactor= 0.9000000
++Cj= 0.00365 Cjsw= 7.9E-10
+
+* [Parameters]
+.param RD_VAL=1k
+* 모델의 lmin/lmax가 0.18u로 고정되어 있으므로 L도 0.18u로 맞춤
+.param L_VAL=0.18u
+
+* [Circuit]
+Vdd vdd 0 2.5
+* Vgs는 DC Sweep의 대상이므로 초기값은 0이어도 무방함
+Vgs gate 0 0
+
+Rd vdd out {RD_VAL}
+* W는 아래 .step 명령어에 의해 20u, 50u, 100u로 변함
+M1 out gate 0 0 NMOS_DUT W={W_VAL} L={L_VAL}
+
+* [Simulation Command]
+* 1. 메인 Sweep: Gate 전압을 0V ~ 1.8V까지 올림 (X축)
+.dc Vgs 0 1.8 0.001
+
+* 2. 비교군 설정: W를 3가지 대표값으로 변경하며 반복
+.step param W_VAL list 20u 50u 100u
+
+.save all
+.end

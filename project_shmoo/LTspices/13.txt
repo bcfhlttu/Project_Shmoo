@@ -1,0 +1,37 @@
+* =========================================================
+* Graph 3 Generation : Efficiency Plot (Shmoo Plot)
+* Objective: Observe Diminishing Returns at M1 Output Level (1.5V)
+* =========================================================
+
+* 1. Model Setup (동일)
+.model NMOS_DUT NMOS
++Level = 49
++Lint = 4.e-08 Tox = 4.e-09
++Vth0 = 0.3999 Rdsw = 250
++lmin=1.8e-7 lmax=2.0e-6 wmin=1.8e-7 wmax=1.0e-4 Tref=27.0 version =3.1
++Xj= 6.0000000E-08 Nch= 5.9500000E+17
++K1= 0.5613000 K2= 1.0000000E-02
++Dvt0= 8.0000000 Dvt1= 0.7500000
++Vsat= 1.3800000E+05 U0= 3.5000000E-02
++Voff= -0.12350000 NFactor= 0.9000000
++Cj= 0.00365 Cjsw= 7.9E-10
+
+* 2. Parameter Setup
+.param VDD_VAL = 2.5
+.param RS_VAL  = 2k
+.param L_VAL   = 0.18u
+.param VIN_DC  = 1.5   ; M1 출력전압(DC Bias)에 맞춤! (수정됨)
+
+* 3. Circuit Setup
+V1  vdd_node  0  DC {VDD_VAL}
+V2  vin_node  0  DC {VIN_DC}   ; 1.5V 고정 입력
+
+* M2 Width를 5u~100u까지 변경
+M2  vdd_node  vin_node  vout_node  0  NMOS_DUT  W={W_VAL}  L={L_VAL}
+R_S vout_node 0  {RS_VAL}
+
+* 4. Simulation: Step Width
+.step param W_VAL 5u 100u 1u
+.op
+
+.end

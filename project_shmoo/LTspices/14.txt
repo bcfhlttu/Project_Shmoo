@@ -1,0 +1,37 @@
+* =========================================================
+* Final Stage Design : RL Optimization (Shmoo Plot)
+* Objective: Find optimal RL for Gain vs Area Trade-off
+* =========================================================
+
+* 1. Model Setup (기존과 동일)
+.model NMOS_DUT NMOS
++Level = 49
++Lint = 4.e-08 Tox = 4.e-09
++Vth0 = 0.3999 Rdsw = 250
++lmin=1.8e-7 lmax=2.0e-6 wmin=1.8e-7 wmax=1.0e-4 Tref=27.0 version =3.1
++Xj= 6.0000000E-08 Nch= 5.9500000E+17
++K1= 0.5613000 K2= 1.0000000E-02
++Dvt0= 8.0000000 Dvt1= 0.7500000
++Vsat= 1.3800000E+05 U0= 3.5000000E-02
++Voff= -0.12350000 NFactor= 0.9000000
++Cj= 0.00365 Cjsw= 7.9E-10
+
+* 2. Parameter Setup
+.param VDD_VAL = 2.5
+.param L_VAL   = 0.18u
+.param W_VAL   = 50u   ; 우리가 결정한 최적값 (Fixed)
+.param VIN_DC  = 1.5   ; M1에서 넘어온 바이어스 전압
+
+* 3. Circuit Setup
+V1  vdd_node  0  DC {VDD_VAL}
+V2  vin_node  0  DC {VIN_DC}
+
+* RL을 변수 {R_VAL}로 설정
+M2  vdd_node  vin_node  vout_node  0  NMOS_DUT  W={W_VAL}  L={L_VAL}
+R_L vout_node 0  {R_VAL}
+
+* 4. Simulation: Sweep RL (100 ohm ~ 10k ohm)
+.step param R_VAL 100 10k 100  ; 100옴 단위로 촘촘하게 스윕
+.op                            ; DC 동작점 계산
+
+.end
